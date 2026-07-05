@@ -99,6 +99,40 @@ For browser-required steps, label them clearly so the agent surfaces and stops i
 ]}
 ```
 
+## Split-flow device code (turn-aware login)
+
+Device-code auth needs one more refinement for agents: the harness is turn-based, and a
+command that prints the verification URL *and then blocks polling for completion* means
+the user never sees the URL (many harnesses don't stream intermediate output). The
+production pattern (pioneered by lark-cli, validated since):
+
+1. `cli auth login --no-wait` → returns `{verification_url, device_code}` immediately.
+2. The agent sends the URL to the user **as its final message of the turn** and stops.
+3. Next turn (user says "done"), the *agent* runs `cli auth login --device-code <code>`
+   to complete the poll. Codes are single-use: never cached across sessions.
+
+Also expose `auth check <capability>` as a predicate (exit-code answer, clean streams)
+so scripts can branch without parsing.
+
+## Identity is a first-class dimension
+
+When the CLI can act as more than one principal — user vs app/bot tokens, multiple
+profiles, multiple tenants — identity confusion becomes the #1 empty-result bug ("why is
+my calendar empty?" → the token was app-only and can't see `/me`). Production rules:
+
+- **Echo the acting identity in every envelope** (`metadata.identity: {type, principal}`),
+  success *and* error. The skill's first diagnostic for empty results: check identity.
+- **Permission remediation is identity-aware**: a delegated token lacking a scope →
+  "re-login with the scope"; an app identity → "grant it in the admin console" (with the
+  URL when the API provides one). Same 403, opposite fixes.
+- **Deployment generality**: declared scopes are metadata (docs, previews, skill tables)
+  — never gates. No code branches on tenant or client id; nothing is hidden because
+  consent *might* be missing; denial surfaces at call time as a typed
+  `authorization` error. Tenant-specific facts ("scope X isn't consented on the default
+  app in tenant Y") live in skill gotchas as default-profile notes.
+- If misuse across identities is a real risk, offer a *user-controlled* strict mode that
+  pins the CLI to one identity — mechanical, opt-in, never inferred.
+
 ## `auth status` is your debugger
 
 Ship `<cli> auth status` returning `{principal, expires_at, scopes, source}`. The **`source` field** — which auth method actually won — is the most useful field for debugging. `kerberos_sspi` vs `credentials_file` vs `environment` vs `workload_identity` answers half the auth questions you'll ever get.

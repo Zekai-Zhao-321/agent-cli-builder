@@ -258,11 +258,42 @@ The idempotency-across-the-arc rule: if the agent retries a `--wait` invocation 
 
 ## Idempotency
 
-Agents retry. Make retries cheap:
+Agents retry. Make retries cheap — and make the CLI's OWN retry loop write-safe first:
 
-- Accept an optional `--idempotency-key KEY`. Forward it to the upstream API if supported, or use it to dedupe locally.
-- For "create or update" semantics, prefer upserts (`apply`) over `create`+`update` pairs. `kubectl apply` is the canonical model.
-- Document which commands are idempotent in the shipped `SKILL.md` so the agent knows when "retry on 5xx" is safe.
+- **The HTTP core must be idempotency-aware.** A 5xx on a write can mean "executed,
+  response lost" — a blind retry double-sends. Policy that survived a production audit:
+  GET/HEAD/OPTIONS retry automatically on 429/5xx/transport errors; writes retry
+  automatically **only on 429** (throttled = not executed); everything else on a write
+  surfaces immediately as a typed error. Offer an explicit per-request
+  `idempotent: true` opt-in for writes that genuinely are (a fixed-offset upload chunk).
+- **Parse `Retry-After` in both forms** — integer seconds AND HTTP-date. A naive
+  `parseInt` on the date form yields `NaN` → `sleep(NaN)` = 0ms → retry hammering.
+  Clamp server-requested waits; honor the header on 5xx too, not just 429.
+- When the upstream supports idempotency keys / transaction ids on creates, **send them
+  automatically** — your own retry layer is exactly why. A duplicated meeting invite or
+  double-sent email is user-visible blast radius for a one-line fix.
+- Accept an optional `--idempotency-key KEY` where the upstream forwards it; prefer
+  upserts (`apply`) over create+update pairs.
+- Exactly-invertible write pairs (flag/unflag, pin/unpin, react/unreact) are the
+  cheapest risk class — document them as such and skip the gate.
+
+## Close every async loop
+
+**Never emit a URL, operation id, or monitor handle the CLI cannot itself consume.**
+Two production incidents behind this rule: a copy command that emitted a `monitor_url`
+no command could poll (and read it from the response *body* when the API returns it in
+the `Location` *header* — its own mock hid the bug), and a 202-Accepted resource
+creation with no poll verb. The fixed pattern: capture the header via the raw response,
+poll the operation with a bounded budget, and on exhaustion emit an *honest* receipt —
+`{accepted: true, operation_url, poll_hint: "cli api GET …"}` — so the handle stays
+consumable even when the CLI gives up waiting.
+
+## Turn-aware flows
+
+Anything that blocks on a human step (browser login, consent) must split across turns:
+emit the URL/code as output, end cleanly, resume with a second command. See
+[auth_strategies.md](auth_strategies.md) — device-code split-flow is the reference
+pattern.
 
 ## Secret handling
 

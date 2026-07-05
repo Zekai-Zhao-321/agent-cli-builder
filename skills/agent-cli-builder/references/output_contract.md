@@ -141,19 +141,61 @@ In particular, **the size cap is harness-dependent**: codex retains 1 MiB of out
 {
   "ok": false,
   "error": {
-    "code": "AUTH_EXPIRED",
+    "code": "AUTHORIZATION_ERROR",
     "exit_code": 3,
-    "message": "Authentication failed.",
-    "suggestions": [
-      "Run `mycli auth login` and retry.",
-      "Or pass --token with a valid bearer token."
-    ]
+    "type": "authorization",
+    "subtype": "missing_scope",
+    "message": "the token is valid but lacks the required scope for this operation",
+    "hint": "Ask an admin to grant the scope, or switch to a client id that has it.",
+    "suggestions": ["…"],
+    "details": {
+      "retryable": false,
+      "http_status": 403,
+      "missing_scopes": ["tasks.write"],
+      "upstream_code": "InsufficientScope",
+      "request_id": "3f1c…"
+    }
   },
-  "metadata": {"source": "mycli v0.1.0"}
+  "metadata": {"source": "mycli v0.1.0", "identity": {"type": "user"}}
 }
 ```
 
-Required keys: `ok: false`, `error.code` (stable string), `error.exit_code` (int matching the process exit code), `error.message` (one-line human-readable). Strongly recommended: `error.suggestions: list[str]` — a list of recovery actions, in priority order.
+Required keys: `ok: false`, `error.code` (coarse stable string), `error.exit_code` (int
+matching the process exit code), `error.type` (the **category** — a closed set that is
+the sole source of exit codes), `error.subtype` (a **declared registry** of
+lowercase_underscore identifiers refining the category), `error.message` (prose).
+Strongly recommended: `error.hint` (ONE imperative next action), `error.suggestions[]`
+(recovery paths in priority order), and `error.details` (see below).
+
+**Branch on `type`/`subtype`/`details` — never on `message`.** Prose may be reworded at
+any time; the structured fields are the wire contract. Enforce the registry: an
+undeclared subtype should fail the build (a type-level union does this for free in
+TypeScript), and a drift test should fail CI if your `ERRORS.md` stops mentioning a
+declared category or subtype.
+
+### Structured `details`: machine recovery data
+
+The graduation from "suggestions an agent reads" to "fields an agent acts on":
+
+| Field | Meaning |
+|---|---|
+| `retryable` | Safe to retry with backoff. Absent = do not assume. |
+| `retry_after_ms` | Server-requested wait, parsed and bounded (both `Retry-After` forms). |
+| `missing_scopes[]` | Exactly which permissions the token lacks — the agent constructs the fix command mechanically. |
+| `param` | The offending flag (`--flag` form). |
+| `valid_values[]` | The accepted set / closest matches for the offending parameter. |
+| `upstream_code` / `upstream_inner_code` | The API's own codes, passed through verbatim (some APIs put the branchable code in `innerError`). |
+| `request_id` | Server-side trace id from the response headers — capture it, don't discard it. |
+| `risk` / `preview` | Confirmation-gate descriptor + the plan that would run. |
+
+### The third outcome: partial failure
+
+Batch commands can finish neither succeeded nor failed: some items worked. Emit an
+`ok:false` envelope that **still carries `data`** with every per-item outcome
+(`type: "api"`, `subtype: "partial_failure"`, non-zero exit). It is a *result that
+failed*, not an error to discard — the agent reads `data.results[]` and retries only the
+failed items. Map real multi-status responses (HTTP 207 / per-item result arrays) to
+this outcome by inspecting the body, not the status alone.
 
 **Why a list, not a single hint:**
 
@@ -197,7 +239,11 @@ Pick a small set (~10–20) of stable application codes and document them. Don't
 
 ## Exit-code taxonomy
 
-Use this taxonomy. Do not invent a new one — agents (and humans) have learned these conventions.
+Use this taxonomy rather than inventing one — but hold it honestly: production
+agent-first CLIs *disagree* on the numbers (one flagship uses 4=network, 6=policy,
+10=confirmation). The truly portable contract is the structured `type`/`subtype`/
+`details` fields above; exit codes are the coarse first branch, convention-local, and
+must simply be (a) documented and (b) stable.
 
 | Exit code | Meaning                          | Typical recovery                                |
 |-----------|----------------------------------|-------------------------------------------------|
@@ -225,12 +271,13 @@ For CLIs that wrap a REST API, map HTTP status to the exit-code taxonomy at the 
 |---|---|---|
 | 200/201/204 | 0 | OK |
 | 400, 422 | 2 | VALIDATION |
-| 401, 403 | 3 | AUTH |
-| 404 | 2 | VALIDATION |
+| 401 | 3 | AUTH (`auth` — token missing/invalid) |
+| 403 | 3 | AUTH (`authorization` — split it from 401: the fixes differ; refine by context into `missing_scope` / `forbidden` / `proxy_block`) |
+| 404 | 2 | NOT_FOUND (own category — "fix the id" is a different action than "fix the flags") |
 | 408 | 5 | TIMEOUT |
-| 429 | 4 | QUOTA |
+| 429 | 4 | QUOTA (parse `Retry-After` — both integer-seconds and HTTP-date forms; a naive `parseInt` yields `NaN` → 0ms retry hammering) |
 | 451 | 10 | POLICY |
-| 5xx | 6 | NETWORK |
+| 5xx | 1 | API (server-side upstream error — it is *not* a transport failure; reserve NETWORK for actual DNS/TCP/TLS problems, and let `details.retryable` say whether retrying is sane) |
 
 Forward `error.message` and `error.suggestions[]` from the upstream JSON response when present — most decent APIs return both. Keep the upstream signal; don't replace it with a generic "Something went wrong".
 

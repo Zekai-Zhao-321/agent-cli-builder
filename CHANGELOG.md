@@ -2,6 +2,58 @@
 
 All notable changes to `agent-cli-builder` are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] — 2026-07-05
+
+The production rewrite. Every pattern in the skill was validated — or corrected — by
+building a large multi-service API CLI to the v0.4 spec and auditing where the advice
+held, was incomplete, or was wrong.
+
+### Added
+
+- **`references/spec_driven_commands.md`** — the highest-leverage new pattern: one
+  declarative spec per command generates help/schema/gate/plan/tests; one request
+  builder serves execution, `--explain`/`--dry-run`, and the wire tests (so tests can no
+  longer enshrine hallucinated endpoints); the explain doctrine (*compose execution
+  server-side, decompose explanation client-side; a preset must always reveal the query
+  it encodes*); blast-radius risk classes; the argument-parser foot-gun catalog.
+- **`references/contract_enforcement.md`** — *enforcement over convention*: any rule
+  checkable by lint/test/generation must be. Syntax bans, boundary tests with
+  self-expiring exception tables, doc↔registry drift tests, contract snapshot harnesses,
+  and CI-executed examples (a wrong example is worse than none — agents copy it
+  verbatim).
+- **`references/research_first_prd.md`** — the method that prevents building against
+  docs' vibes: docs-repo mining (permission includes, enumerate-before-you-claim),
+  human-client inventory (wrapper repos are gold), negative space as a deliverable with
+  evidence, probe-pending tables split into wire-correctness vs deployment-specific
+  (only the latter is tenant-bound; neither blocks implementation), and the
+  15-dimension maturity scorecard.
+
+### Changed
+
+- **SKILL.md rewritten** around the production learnings: a sixth agent fact (turn-based
+  harnesses), the upgraded error contract (categories/subtypes/structured `details`;
+  partial-failure third outcome; exit-code numbers demoted to convention-local),
+  fail-loud partial degradation (`_partial`), views-as-cache with the
+  view-mints-every-ID rule, identity as a first-class dimension with the
+  tenant-generality rule (scopes are metadata, never gates), the doc-surface partition,
+  the async closed-loop rule, and honest-output-modes. Reference-CLI table now leads
+  with `lark-cli` (the most complete production error contract published).
+- **`references/output_contract.md`** — error envelope upgraded to
+  `type`/`subtype`/`hint`/`details` (branch on structure, never message); structured
+  recovery fields table; partial failure; 403 split from 401; 404 as its own category;
+  5xx reclassified API-not-NETWORK; `Retry-After` both-forms warning.
+- **`references/shipping_skills.md`** — the doc-surface partition table with placement
+  rules; skill-lint (commands mentioned must exist — with the motivating incident);
+  version-stamp + in-band `_notice` drift channel.
+- **`references/safety_and_async.md`** — idempotency-aware retry policy for the CLI's
+  own HTTP core (writes never blind-retry on 5xx); `Retry-After` NaN trap; automatic
+  idempotency keys on creates; the exactly-invertible-pair risk class; *close every
+  async loop* (never emit a handle the CLI can't consume); turn-aware flows.
+- **`references/auth_strategies.md`** — split-flow device code for turn-based harnesses
+  (URL as the final message; agent completes with `--device-code` next turn); identity
+  duality (echo identity in every envelope; identity-aware 403 remediation; the
+  deployment-generality rule).
+
 ## [Unreleased]
 
 ### Planned

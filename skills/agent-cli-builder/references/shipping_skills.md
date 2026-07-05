@@ -12,6 +12,35 @@ It teaches the agent — at conversation start, before it has any user task — 
 
 It is **not** a replacement for `--help` or for `cli schema`. It is the bridge between "I want to do X" and "the right command shape is Y".
 
+## The doc-surface partition
+
+Skill/help overlap is not just token waste — it is two hand-written copies that drift
+independently. Partition by **question answered + load time**, never by topic:
+
+| Surface | Question | Loaded | Owns |
+|---|---|---|---|
+| Skill page | *which* command / what sequence / what silently fails | trigger time, once per session | routing table (one-liner per intent — the hot-path few-shot), recipes, gotchas, **negative space**, cross-routing to sibling surfaces |
+| `--help` | *how* to invoke this command | invocation time, per command | flags, constraints, 2–3 complete examples (one `--dry-run`/`--explain`), avoid-when + prerequisites |
+| `schema show` | payload/response shape | on demand | request/response/envelope shapes |
+| Per-command affordance | when *not* to use this; what I need first | rendered into `--help` | authored in the command spec |
+
+Placement rules, enforced (see [contract_enforcement.md](contract_enforcement.md)):
+
+1. **Each example exists in exactly one place.** The only sanctioned echo is the skill's
+   routing one-liner vs `--help`'s fuller example.
+2. **Examples are executable and CI executes them** — offline-safe (`--dry-run`/
+   `--explain`), zero network calls, successful envelope, driven through the real
+   command tree. A wrong example is worse than none: agents copy it verbatim (a shipped
+   skill once taught a recipe against a nonexistent endpoint; the harness makes that a
+   build failure).
+3. A skill page teaching a multi-command raw-API recipe is a **missing helper** — file
+   it as one.
+4. Skill pages route *out* (to sibling services and shared commands) as diligently as
+   they route in.
+5. Per-service pages carry a **per-command scope table** (command group → permission →
+   verification status) and a negative-space block — the two sections agents most
+   reliably need at 403-time and hunting-time.
+
 ## File layout
 
 Ship the skill *inside the CLI repo* under a top-level `skills/` directory:
@@ -191,7 +220,16 @@ The single highest-volume bug in mature agent CLIs is **drift between surfaces**
 
 Every command typically appears on ~10 surfaces (help, schema show/output, MCP tool name, shipped SKILL.md, references, README, CHANGELOG, MCP docstring, docs site, internal wiki). With 50 commands × 10 surfaces, every refactor risks 500 drift points. The probability that a hand-maintained surface is correct after a year approaches zero.
 
-The fix is mechanical: one source of truth, derive everything else from it. When derivation isn't feasible, write drift tests that fail loudly in CI.
+The fix is mechanical: one source of truth, derive everything else from it. When derivation isn't feasible, write drift tests that fail loudly in CI. Two additions proven in production:
+
+- **Skill-lint**: every command a skill page mentions must exist in the registered
+  command tree. The motivating failure: a page that said typed commands "are not
+  implemented yet" months after they shipped — agents obeyed the page and bypassed
+  validation and dry-run.
+- **Version-stamp + `_notice`**: stamp the installed skill against the binary version;
+  when they drift, emit an in-band `metadata._notice.skills` on every envelope with the
+  exact sync command. Suppressible by env var for CI. Agents reliably see envelope
+  metadata; they never see your release notes.
 
 ### One registry, many surfaces
 
