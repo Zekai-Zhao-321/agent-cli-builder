@@ -1,3 +1,5 @@
+
+
 # agent-cli-builder
 
 > An Agent Skill that teaches AI agents how to build, retrofit, and score **agent-native CLIs** — from a cold-start interview through a shipped `SKILL.md` packaged alongside the binary.
@@ -141,7 +143,8 @@ The agent walks you through the cold-start checklist, runs the bundled scaffolde
 Python:
 
 ```bash
-python skills/agent-cli-builder/scripts/scaffold.py \
+cd skills/agent-cli-builder
+python scripts/scaffold.py \
   --name flagcli --target ./flagcli --language python-typer
 
 cd flagcli
@@ -155,7 +158,8 @@ flagcli schema show hello
 Rust (single static binary):
 
 ```bash
-python skills/agent-cli-builder/scripts/scaffold.py \
+cd skills/agent-cli-builder
+python scripts/scaffold.py \
   --name flagcli --target ./flagcli --language rust-clap
 
 cd flagcli
