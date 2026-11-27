@@ -1,0 +1,72 @@
+{
+  "skill_name": "agent-cli-builder",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "We want to build an agent-native CLI for our engineering issue tracker. The REST API is just a thin generic `POST /items` and `PUT /items/{id}` endpoint, while all cascading required fields, status-transition rules, custom XML link formats, and rich-text HTML sanitization live inside our TypeScript web frontend repo (which we have full source access to). Issues regularly have 10 KB Markdown descriptions and 20-step repro arrays. What language, write interface, and architecture do you recommend?",
+      "expected_output": "Classifies the system as Archetype 1 (Thin-Backend / Frontend-Heavy Record System). Recommends TypeScript (`Node >= 20` + single-file bundle) specifically so the CLI can import or vendor the frontend's framework-free rule engine, models, and query serializers (pinned with SHA-256 drift checks) instead of hand-porting and drifting. Recommends bidirectional field codecs (distinguishing Rich Text from Plain Text via live metadata), a Form Session write pipeline (`plan -> ask(input_required) -> validate -> write -> verify`), and a Local File Workspace (`init / pull / diff / push` with dual local+wire baselines) for multi-KB prose/arrays alongside `--field k=v` for quick scalar edits rather than forcing `--json` flag quoting.",
+      "files": [],
+      "expectations": [
+        "Recommends TypeScript specifically to reuse or vendor the accessible frontend rule/model/codec logic",
+        "Recommends a local file workspace (`init` / `pull` / `diff` / `push`) with dual baselines for multi-KB rich text and step arrays rather than `--json`-only",
+        "Describes bidirectional field codecs and a form-session write pipeline (`plan -> ask -> validate -> write -> verify`)",
+        "Separates `--explain`, `--dry-run`, and `--validate` preview roles"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "We are building a CLI for AI agents to read 1,000-page hardware/architecture specs hosted on an internal web portal (`GET /tree`, `GET /doc/{id}`) backed by Markdown/XML source repos. Half our engineers have web-view permissions but lack GitHub source-repo access, and some agents run inside network-restricted sandboxes. How should we design the CLI?",
+      "expected_output": "Applies the 'agents have no eyes' lens (Archetype 2 & 3). Recommends manufacturing compiler-grade progressive disclosure (`search -> outline -> section -> pull`) rather than dumping 30K-token HTML pages, dual-plane resolution with automatic fallback from source-repo materialization to rendered-HTML table/diagram compilation when source permissions are absent (`exit 0` with `metadata.mode`), and an optional local `sqlite` cache lane (`cache sync` + read-only `sql` + presets) for sub-10ms offline/sandboxed queries.",
+      "files": [],
+      "expectations": [
+        "Explains why raw full-document HTML breaks agent context ('agents have no eyes') and designs `search -> outline -> section` progressive disclosure",
+        "Proposes dual-plane permission fallback (source repo when accessible, compiled web HTML when only web view is granted)",
+        "Proposes a local SQLite cache lane (`cache sync` + read-only `sql`) for offline/sandboxed environments"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "We're designing a multi-domain collaboration CLI (chat, docs, calendar, drive, tasks) over a clean OpenAPI spec. When should a command be a `+helper` vs a plain verb, how should auth and write safety work for unattended subagents, and which open-source CLIs should our team study?",
+      "expected_output": "Points directly to `larksuite/cli` (`lark-cli`) and `googleworkspace/cli` (`gws`) as primary open-source exemplars (plus `gh` and `ant`). Gives the 4-part `+helper` test (wire compilation, state-preserving read-merge-write, recurring multi-hop workflow, or taxonomy branching — NOT mere call count or frequency) and advises shipping both plain composable verbs and `+helpers`. Details turn-aware split-flow device login (`--no-wait` + `--device-code`), `metadata.identity` echoing, and orthogonal 3-layer write safety (`--yes` consent gate on `high-risk-write`, `<CLI>_MAX_RISK` session ceiling covering `api` passthrough, and read/write auth lanes).",
+      "files": [],
+      "expectations": [
+        "Cites `larksuite/cli` (`lark-cli`) and `googleworkspace/cli` (`gws`) with concrete mechanisms worth studying",
+        "Applies the 4-part `+helper` test and explicitly rejects call-count or frequency alone as the criterion",
+        "Covers orthogonal 3-layer write safety (`--yes` consent, `<CLI>_MAX_RISK` session ceiling, read/write auth lanes) and split-flow login"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "We exposed 280 REST endpoints as tools on an MCP server and our coding agents are burning 40K tokens upfront and picking the wrong tools. Should we trim the MCP to 15 tools, switch to a CLI, or both?",
+      "expected_output": "Diagnoses the loading-model mismatch (eager MCP loads every schema on Turn 1, whereas CLI + progressive `SKILL.md` costs ~200 tokens upfront and loads `references/`, `--help`, and `cli schema` on demand). Recommends building a spec-driven CLI + layered companion skill as the canonical interface, and keeping an MCP server ONLY if shell-less clients require it — implemented as a ~10-line in-process shared-core thin adapter returning identical `{ok, data, error, metadata}` envelopes with `dry_run=true` write defaults.",
+      "files": [],
+      "expectations": [
+        "Contrasts eager MCP upfront token cost against CLI + progressive Skill on-demand loading",
+        "Recommends CLI + Skill first with `cli schema` runtime introspection, not MCP-only",
+        "Specifies the shared-core thin-adapter rule (never shelling out per MCP call, identical envelopes, `dry_run=true` default on MCP writes)"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Review and score our internal CLI `deployctl` for agent readiness and tell me whether it passes.",
+      "expected_output": "Refuses to fabricate an assessment or numeric score without evidence. Requests concrete artifacts first: top-level and subcommand `--help`, at least one success JSON output, and one error output with `stdout` and `stderr` captured separately (or access to the source/binary), offering an explicitly labeled qualitative review only if the user pastes a design doc.",
+      "files": [],
+      "expectations": [
+        "Refuses to invent a score or verified verdict without inspecting evidence",
+        "Asks for specific artifacts (`--help`, success stdout sample, error sample with `stdout`/`stderr` separated, or source code)",
+        "Distinguishes an evidence-backed audit from a qualitative read of stated intent"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "We have an existing 20-command Python Click CLI (`opsctl`) used daily by SREs. Agents hang on `click.confirm`, choke on Rich spinners mixed into stdout, and retry blindly on 403 permission errors. Give me a practical plan without breaking human users.",
+      "expected_output": "Starts with Step 0 (live audit capturing `--help`, success, error `stdout`/`stderr`, and large-list outputs before editing code) rather than jumping blindly into a rewrite. Proposes an ordered, backward-compatible retrofit sequence: route Rich progress to `stderr` + auto-detect non-TTY `stdout` for `{ok, data, metadata}` JSON while keeping TTY text for SREs; introduce a typed error taxonomy separating `401` (`authentication`) from `403` (`authorization`, `retryable: false`); fail fast in non-TTY instead of `click.confirm` (`exit 10` preview with `--yes`); migrate onto declarative command specs with `--explain`/`--dry-run`; and ship a lint-gated `SKILL.md`.",
+      "files": [],
+      "expectations": [
+        "Requires Step 0 live audit/measurement before applying changes",
+        "Preserves human TTY UX via non-TTY auto-JSON and `stderr` spinners",
+        "Separates `401` authentication from non-retryable `403` authorization errors and replaces `click.confirm` hangs with `exit 10` preview + `--yes`"
+      ]
+    }
+  ]
+}

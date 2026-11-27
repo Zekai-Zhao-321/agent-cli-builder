@@ -2,6 +2,32 @@
 
 All notable changes to `agent-cli-builder` are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.0] — 2026-11-27
+
+Architectural rewrite from a Python/Rust scaffold generator and 11-axis point rubric into a language-agnostic, first-principles Agent Skill centered on **What Is Agent-Native**, **Think Like an Agent**, **Domain-Shaped Architecture**, and a **Curated Exemplar Index**.
+
+### Added
+
+- **`references/domain-archetypes.md`** — four real-world substrate archetypes when the published REST/OpenAPI spec is *not* the complete truth:
+  1. *Thin-Backend / Frontend-Heavy Record Systems*: why **TypeScript** is the default recommendation when JS/TS frontend source or packages exist (importing or vendoring framework-free UI rule engines, models, and query serializers with SHA-256 drift gates so behavior matches the UI by construction), bidirectional field codecs (`Rich Text` vs lossless `Plain Text`), metadata-driven read projections, and the `plan → ask → validate → write → verify` form-session pipeline.
+  2. *Document & Specification Substrates*: compiler-grade `search → outline → section` progressive disclosure and dual-plane source-to-web HTML fallback when entitlements split.
+  3. *Hybrid Multi-Lane & Offline-Capable Systems*: unifying REST, RPC, and a local `sqlite` cache lane (`cache sync` + read-only `sql`) for sub-10ms queries in network-restricted sandboxes.
+  4. *Multi-Service Collaboration Platforms*: batched `+view` home screens, `_partial` section degradation, and wall-clock timezone invariants.
+- **`references/writes-workspaces-and-safety.md`** — payload-matched write surfaces introducing **Local File Workspaces (`init / pull / diff / push` with dual `local` + `wire` baselines)** alongside `--field` scalars and `--json`/`@file://` payloads; strict separation of `--explain` (zero-IO static request plan), `--dry-run` (computed target/effect diff), and `--validate` (non-persisting server rule check); and orthogonal three-layer safety (`--yes` consent + dynamic `confirmWhen` escalation, `<CLI>_MAX_RISK` session ceiling covering `api` passthrough, and read/write auth lanes).
+- **`references/exemplars.md`** — problem-indexed guide to open-source agent-native CLIs (`larksuite/cli` / `lark-cli`, `googleworkspace/cli` / `gws`, `aloth/olcli` / `olcli` for `git`-like workflows and `git-remote-*` priors, `cli/cli` / `gh`, Cloudflare `cf`, `anthropics/anthropic-cli` / `ant`, `heygen-cli`), plus explicit caveats on which assumptions do not transfer across substrates.
+- **`references/command-and-io-contracts.md`**, **`references/skills-and-enforcement.md`**, and **`references/audit-and-retrofit.md`** — consolidating the 4-part `+helper` vs plain-verb test, `401` vs `403` separation, anti-slop companion-skill authoring rules, bidirectional CI drift gates, stateful loopback `FakeServer` + blind `pass^3` (`with_skill` vs `without_skill`) evaluation tiers, and the evidence-first diagnostic checklist.
+- **`evals/evals.json`** — updated 6-scenario evaluation suite in standard `skill-creator` schema.
+
+### Changed
+
+- **`SKILL.md` rewritten and slimmed (`<= 1.5k` body tokens)** — organized around the six agent realities, the *Think Like an Agent* friction test, Universal Invariants vs Domain-Shaped Choices, the Exemplar Index, and a clean 7-guide router.
+- **`README.md` rewritten** to reflect the template-free v1.0 architecture and exemplar index.
+
+### Removed
+
+- **`templates/` (`python-typer/`, `rust-clap/`, `RECIPES.md`), `scripts/scaffold.py`, and `evals/verify_scaffold.py`** — removed completely. Modern coding agents do not need static starter boilerplate; bundled scaffolds drifted against spec-driven contracts and biased stack selection away from substrate physics.
+- **12-step rigid build checklist and 11-axis numeric scorecard** — replaced by substrate-driven design choices and an 8-pillar evidence-backed diagnostic review.
+
 ## [0.5.0] — 2026-07-05
 
 The production rewrite. Every pattern in the skill was validated — or corrected — by
@@ -53,16 +79,6 @@ held, was incomplete, or was wrong.
   (URL as the final message; agent completes with `--device-code` next turn); identity
   duality (echo identity in every envelope; identity-aware 403 remediation; the
   deployment-generality rule).
-
-## [Unreleased]
-
-### Planned
-
-- TypeScript + Commander scaffold alongside Python + Typer and Rust + clap.
-- Go + Cobra scaffold as an alternative single-binary path.
-- `.claude-plugin/` manifest enabling install via `/plugin marketplace add`.
-- `skills.sh` listing for `npx skills add`.
-- `cargo-dist` config + GitHub Actions release workflow shipped with the Rust template.
 
 ## [0.4.2] — 2026-05-15
 
@@ -257,7 +273,9 @@ Initial public release.
 - Public-facing **install docs** under `docs/install/` for Claude Code, Cursor, Codex CLI, Gemini CLI, OpenCode, and a universal manual install path. Each features `gh skill install` ([docs](https://cli.github.com/manual/gh_skill)) and `npx skills add` ([skills.sh](https://skills.sh)) as the primary install paths, with manual `git clone` as fallback.
 - **`README.md`**, **`LICENSE`** (MIT), and this changelog.
 
-[Unreleased]: https://github.com/Zekai-Zhao-321/agent-cli-builder/compare/v0.4.2...HEAD
+[Unreleased]: https://github.com/Zekai-Zhao-321/agent-cli-builder/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/Zekai-Zhao-321/agent-cli-builder/compare/v0.5.0...v1.0.0
+[0.5.0]: https://github.com/Zekai-Zhao-321/agent-cli-builder/compare/v0.4.2...v0.5.0
 [0.4.2]: https://github.com/Zekai-Zhao-321/agent-cli-builder/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/Zekai-Zhao-321/agent-cli-builder/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/Zekai-Zhao-321/agent-cli-builder/compare/v0.3.1...v0.4.0
